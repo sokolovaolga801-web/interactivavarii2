@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Найди пару: Авария, инцидент, утрата ВМ</title>
+    <style>
+        :root {
+            --border-color: #1E3A8A;        /* тёмно-синий для рамок и линий */
+            --panel-bg: #EFF6FF;             /* очень светлый голубой фон */
+            --button-color: #2563EB;         /* яркий синий для кнопки */
+            --button-hover: #1D4ED8;         /* тёмно-синий при наведении */
+            --text-dark: #1e293b;
+            --success: #2e7d32;
+            --success-bg: #e8f5e9;
+            --error: #d32f2f;
+            --error-bg: #ffebee;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: #ffffff;
+            margin: 0;
+            padding: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #matching-wide {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 10px 15px;
+            width: 650px;
+            max-width: 95vw;
+            height: auto;
+            min-height: 620px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 6px;
+            border-bottom: 1px solid rgba(30, 58, 138, 0.2);
+            padding-bottom: 6px;
+            flex-shrink: 0;
+        }
+
+        h2 {
+            font-family: 'Calibri', sans-serif;
+            font-size: 16px;
+            margin: 0;
+            text-transform: uppercase;
+            line-height: 1.25;
+            font-weight: 700;
+        }
+
+        .title-main {
+            color: #2563EB;
+        }
+        .title-sub {
+            color: #0f172a;
+            font-size: 14px;
+        }
+
+        .matching-area {
+            display: grid;
+            grid-template-columns: 1fr 60px 1fr;
+            gap: 4px;
+            position: relative;
+            margin-top: 4px;
+            flex: 1 1 auto;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .item {
+            background: #fff;
+            border: none;
+            box-shadow: 0 0 0 1px #cbd5e1;
+            border-radius: 6px;
+            padding: 6px 8px;
+            min-height: 90px;
+            font-family: 'Calibri', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.3;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            word-break: break-word;
+            box-sizing: border-box;
+        }
+
+        .item:hover {
+            box-shadow: 0 0 0 1px var(--border-color);
+            background: #f0f9ff;
+            transform: translateY(-1px);
+        }
+
+        .item.active {
+            box-shadow: 0 0 0 2px var(--border-color);
+            background: var(--border-color);
+            color: white;
+        }
+
+        .item.correct {
+            box-shadow: 0 0 0 2px var(--success) !important;
+            background: var(--success-bg) !important;
+            color: var(--success) !important;
+        }
+
+        .item.wrong {
+            box-shadow: 0 0 0 2px var(--error) !important;
+            background: var(--error-bg) !important;
+            color: var(--error) !important;
+        }
+
+        .anchor {
+            width: 8px;
+            height: 8px;
+            background: var(--border-color);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .anchor-right {
+            right: -10px;
+        }
+
+        .anchor-left {
+            left: -10px;
+        }
+
+        #svg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .path-line {
+            fill: none;
+            stroke: var(--border-color);
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            pointer-events: auto;
+            cursor: pointer;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: drawLine 0.6s ease-out forwards;
+        }
+
+        @keyframes drawLine {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .path-line:hover {
+            stroke: var(--error);
+            stroke-width: 4;
+        }
+
+        .path-correct {
+            stroke: var(--success) !important;
+            stroke-width: 3.5;
+        }
+
+        .path-wrong {
+            stroke: var(--error) !important;
+            stroke-width: 3.5;
+        }
+
+        .actions {
+            margin-top: 12px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .btn-check {
+            background: var(--button-color);
+            color: white;
+            padding: 8px 32px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            transition: 0.2s;
+        }
+
+        .btn-check:hover {
+            background: var(--button-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+
+        #status-bar {
+            font-weight: 700;
+            margin-top: 8px;
+            font-size: 13px;
+            text-align: center;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body onresize="drawLines()">
+
+<div id="matching-wide">
+    <header>
+        <h2>
+            <span class="title-main">Найди пару</span><br>
+            <span class="title-sub">«Определение аварии, инцидента, утраты ВМ»</span>
+        </h2>
+    </header>
+
+    <div class="matching-area" id="area">
+        <svg id="svg-layer"></svg>
+        <div class="column" id="left-col"></div>
+        <div></div>
+        <div class="column" id="right-col"></div>
+    </div>
+
+    <div class="actions">
+        <button class="btn-check" onclick="validate()">Проверить</button>
+        <div id="status-bar"></div>
+    </div>
+</div>
+
+<script>
+    const dataset = [
+        { id: 1, l: "АВАРИЯ", r: "разрушение сооружений или техустройств, применяемых на ОПО, неконтролируемые взрыв или выброс опасных веществ" },
+        { id: 2, l: "ИНЦИДЕНТ", r: "отказ или повреждение техустройств, применяемых на ОПО, отклонение от установленного режима технологического процесса" },
+        { id: 3, l: "УТРАТА ВЗРЫВЧАТЫХ МАТЕРИАЛОВ", r: "хищение, разбрасывание, потеря ВМ, в том числе в результате стихийных бедствий, пожаров и других аварий" }
+    ];
+
+    let selected = null;
+    let connections = [];
+
+    function init() {
+        const lCol = document.getElementById('left-col');
+        const rCol = document.getElementById('right-col');
+        const sL = [...dataset].sort(() => Math.random() - 0.5);
+        const sR = [...dataset].sort(() => Math.random() - 0.5);
+
+        lCol.innerHTML = '';
+        rCol.innerHTML = '';
+
+        sL.forEach(d => {
+            const div = document.createElement('div');
+            div.className = 'item';
+            div.innerHTML = `${d.l} <div class="anchor anchor-right"></div>`;
+            div.dataset.id = d.id;
+            div.dataset.side = 'l';
+            div.onclick = () => handleSelect(div);
+            lCol.appendChild(div);
+        });
+
+        sR.forEach(d => {
+            const div = document.createElement('div');
+            div.className = 'item';
+            div.innerHTML = `<div class="anchor anchor-left"></div> ${d.r}`;
+            div.dataset.id = d.id;
+            div.dataset.side = 'r';
+            div.onclick = () => handleSelect(div);
+            rCol.appendChild(div);
+        });
+
+        connections = [];
+        if (selected) {
+            selected.classList.remove('active');
+            selected = null;
+        }
+        drawLines();
+        clearStatusMessage();
+    }
+
+    function clearStatusMessage() {
+        const statusDiv = document.getElementById('status-bar');
+        statusDiv.innerText = '';
+        statusDiv.style.color = '';
+    }
+
+    function findConnectionByElement(el) {
+        return connections.find(conn => conn.l === el || conn.r === el);
+    }
+
+    function handleSelect(el) {
+        clearStatusMessage();
+
+        const existingConn = findConnectionByElement(el);
+        if (existingConn) {
+            removeConnection(existingConn);
+            if (selected) {
+                selected.classList.remove('active');
+                selected = null;
+            }
+            return;
+        }
+
+        if (!selected) {
+            if (selected) selected.classList.remove('active');
+            selected = el;
+            el.classList.add('active');
+            return;
+        }
+
+        if (selected.dataset.side === el.dataset.side) {
+            selected.classList.remove('active');
+            selected = el;
+            el.classList.add('active');
+            return;
+        }
+
+        const leftEl = selected.dataset.side === 'l' ? selected : el;
+        const rightEl = selected.dataset.side === 'r' ? selected : el;
+
+        const leftAlready = findConnectionByElement(leftEl);
+        const rightAlready = findConnectionByElement(rightEl);
+        if (leftAlready) removeConnection(leftAlready);
+        if (rightAlready) removeConnection(rightAlready);
+
+        const newConn = {
+            l: leftEl,
+            r: rightEl,
+            idL: leftEl.dataset.id,
+            idR: rightEl.dataset.id,
+            validated: false
+        };
+        connections.push(newConn);
+
+        selected.classList.remove('active');
+        selected = null;
+        drawLines();
+    }
+
+    function removeConnection(conn) {
+        conn.l.classList.remove('active', 'correct', 'wrong');
+        conn.r.classList.remove('active', 'correct', 'wrong');
+        const index = connections.indexOf(conn);
+        if (index !== -1) connections.splice(index, 1);
+        drawLines();
+        clearStatusMessage();
+    }
+
+    function drawLines() {
+        const svg = document.getElementById('svg-layer');
+        svg.innerHTML = '';
+        const areaRect = document.getElementById('area').getBoundingClientRect();
+
+        connections.forEach(conn => {
+            const lDot = conn.l.querySelector('.anchor-right').getBoundingClientRect();
+            const rDot = conn.r.querySelector('.anchor-left').getBoundingClientRect();
+
+            const x1 = lDot.left - areaRect.left + 4;
+            const y1 = lDot.top - areaRect.top + 4;
+            const x2 = rDot.left - areaRect.left + 4;
+            const y2 = rDot.top - areaRect.top + 4;
+
+            const cp1x = x1 + (x2 - x1) / 2;
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            const d = `M ${x1} ${y1} C ${cp1x} ${y1}, ${cp1x} ${y2}, ${x2} ${y2}`;
+            path.setAttribute("d", d);
+            path.classList.add('path-line');
+            if (conn.validated) {
+                path.classList.add(conn.idL === conn.idR ? 'path-correct' : 'path-wrong');
+            }
+
+            path.addEventListener('click', (e) => {
+                e.stopPropagation();
+                removeConnection(conn);
+            });
+
+            svg.appendChild(path);
+        });
+    }
+
+    function validate() {
+        clearStatusMessage();
+        const statusDiv = document.getElementById('status-bar');
+
+        if (connections.length === 0) {
+            statusDiv.innerText = '⚠️ Соедините элементы, перетаскивая пары';
+            statusDiv.style.color = 'var(--error)';
+            return;
+        }
+
+        const leftItems = document.querySelectorAll('#left-col .item');
+        const rightItems = document.querySelectorAll('#right-col .item');
+        const connectedLeft = new Set(connections.map(c => c.l));
+        const connectedRight = new Set(connections.map(c => c.r));
+        const allLeftConnected = [...leftItems].every(el => connectedLeft.has(el));
+        const allRightConnected = [...rightItems].every(el => connectedRight.has(el));
+
+        if (!allLeftConnected || !allRightConnected) {
+            statusDiv.innerText = '⚠️ Соедините ВСЕ элементы (каждый термин с определением)';
+            statusDiv.style.color = 'var(--error)';
+        }
+
+        let errors = 0;
+        connections.forEach(conn => {
+            conn.validated = true;
+            const isOk = conn.idL === conn.idR;
+            conn.l.classList.remove('correct', 'wrong');
+            conn.r.classList.remove('correct', 'wrong');
+            conn.l.classList.add(isOk ? 'correct' : 'wrong');
+            conn.r.classList.add(isOk ? 'correct' : 'wrong');
+            if (!isOk) errors++;
+        });
+
+        drawLines();
+
+        if (errors === 0 && allLeftConnected && allRightConnected) {
+            statusDiv.innerText = "✅ Отлично! Все пары верны.";
+            statusDiv.style.color = "var(--success)";
+        } else if (errors > 0) {
+            statusDiv.innerText = `❌ Найдено ошибок: ${errors}. Нажмите на красную линию, чтобы удалить пару.`;
+            statusDiv.style.color = "var(--error)";
+        } else if (errors === 0 && (!allLeftConnected || !allRightConnected)) {
+            statusDiv.innerText = `⚠️ Все соединённые пары верны, но не хватает пар. Соедините оставшиеся элементы.`;
+            statusDiv.style.color = "var(--error)";
+        }
+    }
+
+    window.drawLines = drawLines;
+    window.validate = validate;
+
+    init();
+</script>
+
+</body>
+</html>
